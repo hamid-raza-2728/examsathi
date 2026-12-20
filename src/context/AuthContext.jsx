@@ -18,6 +18,15 @@ const AuthContext = createContext(null);
 const LOCAL_USERS_KEY = "examsaathi_local_users";
 export const LOCAL_ATTEMPTS_KEY = "examsaathi_my_attempts";
 
+function isBackendOfflineError(error) {
+  return (
+    error instanceof TypeError ||
+    error?.status === 502 ||
+    error?.status === 503 ||
+    error?.status === 504
+  );
+}
+
 function isLocalToken(token) {
   return typeof token === "string" && token.startsWith("local-");
 }
@@ -143,7 +152,7 @@ export function AuthProvider({ children }) {
         persistSession(result.token, result.user);
         return result.user;
       } catch (error) {
-        if (error instanceof TypeError) {
+        if (isBackendOfflineError(error)) {
           return registerLocal(data);
         }
         throw error;
@@ -179,7 +188,7 @@ export function AuthProvider({ children }) {
         persistSession(result.token, result.user);
         return result.user;
       } catch (error) {
-        if (error instanceof TypeError) {
+        if (isBackendOfflineError(error)) {
           return loginLocal(data);
         }
         throw error;

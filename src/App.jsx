@@ -32,6 +32,8 @@ import { AuthProvider } from "./context/AuthContext";
 import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
 import Profile from "./pages/Profile";
+import About from "./pages/About";
+import ContactUs from "./ContactUs";
 
 function App() {
   const { pathname } = useLocation();
@@ -180,6 +182,10 @@ function App() {
         <Route path="/guide" element={<Guide />} />
         <Route path="/guide/class10" element={<Class10Guide />} />
         <Route path="/guide/class12" element={<Class12Guide />} />
+
+        {/* Info & Contact Pages */}
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<ContactUs />} />
       </Routes>
 
       {!isTakingMockTest && <Footer />}

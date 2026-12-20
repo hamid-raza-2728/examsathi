@@ -38,6 +38,9 @@ public class MockTestAttempt {
     @Column(name = "attempted_questions", nullable = false)
     private int attemptedQuestions;
 
+    @Column(name = "chapter_name", length = 200)
+    private String chapterName;
+
     @Column(name = "submitted_at", nullable = false, updatable = false)
     private Instant submittedAt;
 
@@ -49,11 +52,22 @@ public class MockTestAttempt {
     }
 
     public MockTestAttempt(Subject subject, AppUser user, int score, int totalQuestions, int attemptedQuestions) {
+        this(subject, user, score, totalQuestions, attemptedQuestions, null);
+    }
+
+    public MockTestAttempt(
+            Subject subject,
+            AppUser user,
+            int score,
+            int totalQuestions,
+            int attemptedQuestions,
+            String chapterName) {
         this.subject = subject;
         this.user = user;
         this.score = score;
         this.totalQuestions = totalQuestions;
         this.attemptedQuestions = attemptedQuestions;
+        this.chapterName = chapterName;
     }
 
     @PrePersist
@@ -85,6 +99,10 @@ public class MockTestAttempt {
 
     public int getAttemptedQuestions() {
         return attemptedQuestions;
+    }
+
+    public String getChapterName() {
+        return chapterName;
     }
 
     public Instant getSubmittedAt() {

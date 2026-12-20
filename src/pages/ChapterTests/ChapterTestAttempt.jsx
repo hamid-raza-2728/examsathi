@@ -5,7 +5,8 @@ import {
   getSubjectInfo,
   selectChapterQuestions,
 } from "../../data/chapters";
-import { getStoredAuth } from "../../lib/api";
+import { apiRequest, getStoredAuth } from "../../lib/api";
+import class12Streams from "../../data/class12/streams";
 import { saveLocalAttempt } from "../../context/AuthContext";
 import useMockTestLeaveConfirmation from "../MockTest/useMockTestLeaveConfirmation";
 
@@ -53,15 +54,50 @@ function ChapterTestAttempt({ classNumber }) {
         (total, q, i) => total + (answers[i] === q.correctAnswer ? 1 : 0),
         0,
       );
+      const attemptedQuestions = Object.keys(answers).length;
       saveLocalAttempt({
         id: `chapter-${Date.now()}`,
         userEmail: storedAuth.user.email,
         subjectName: `${subjectName} — ${chapterName}`,
         score,
         totalQuestions: questions.length,
-        attemptedQuestions: Object.keys(answers).length,
+        attemptedQuestions,
         submittedAt: new Date().toISOString(),
       });
+
+      const isServerToken =
+        storedAuth.token && !storedAuth.token.startsWith("local-");
+      if (isServerToken) {
+        const subjectSlug = subject.toLowerCase().replaceAll(" ", "-");
+        const matchedStream =
+          classNumber === "12"
+            ? class12Streams.find((s) =>
+                s.subjects.some(
+                  (name) => name.toLowerCase().replaceAll(" ", "-") === subjectSlug,
+                ),
+              )
+            : null;
+        const subjectCode =
+          classNumber === "12" && matchedStream
+            ? `class12-${matchedStream.id}-${subjectSlug}`
+            : `class${classNumber}-${subjectSlug}`;
+
+        apiRequest("/api/auth/me/chapter-attempts", {
+          method: "POST",
+          token: storedAuth.token,
+          body: JSON.stringify({
+            subjectCode,
+            subjectName,
+            classNumber,
+            chapterName,
+            score,
+            totalQuestions: questions.length,
+            attemptedQuestions,
+          }),
+        }).catch(() => {
+          // Local copy already saved if server request fails.
+        });
+      }
     }
 
     navigate(`/class${classNumber}/bihar/mock-test/result`, {

@@ -53,6 +53,16 @@ function Footer() {
                   Study Guide
                 </Link>
               </li>
+              <li>
+                <Link to="/about" className="hover:text-white transition">
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-white transition">
+                  Contact Us
+                </Link>
+              </li>
             </ul>
           </div>
 

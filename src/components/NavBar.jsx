@@ -27,6 +27,8 @@ function NavBar() {
     { name: "Guide 📚", path: "/guide" },
     { name: "Study resources", path: "/#study-paths" },
     { name: "Bihar Board Info", path: "/bihar-board-info" },
+    { name: "About", path: "/about" },
+    { name: "Contact", path: "/contact" },
   ];
 
   return (
@@ -50,12 +52,12 @@ function NavBar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden xl:flex items-center gap-5">
+        <div className="hidden xl:flex items-center gap-4 text-sm">
           {navLinks.map((link) => (
             <Link
               key={link.name}
               to={link.path}
-              className="text-gray-700 hover:text-blue-600 font-medium transition"
+              className="whitespace-nowrap text-gray-700 hover:text-blue-600 font-medium transition"
             >
               {link.name}
             </Link>
