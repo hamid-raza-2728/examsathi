@@ -1,0 +1,11 @@
+# Local override — intentionally empty.
+# The db service does NOT expose a host port. The backend connects to MySQL
+# via the internal Docker hostname `db` (jdbc:mysql://db:3306/examsaathi),
+# so no host port is needed. Exposing 3306 on the host caused
+# "bind: address already in use" errors and duplicate port mappings.
+# If you really need host access to MySQL for debugging, uncomment the block below:
+#
+# services:
+#   db:
+#     ports:
+#       - "3307:3306"

@@ -1,0 +1,123 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  "google-chrome",
+  "chromium",
+  "chromium-browser",
+].filter(Boolean);
+
+function findChrome() {
+  for (const candidate of CHROME_CANDIDATES) {
+    if (candidate.includes("/") && existsSync(candidate)) return candidate;
+    if (!candidate.includes("/")) {
+      try {
+        execFileSync("which", [candidate], { stdio: "pipe" });
+        return candidate;
+      } catch {
+        // next candidate
+      }
+    }
+  }
+  throw new Error("Chrome/Chromium not found. Set CHROME_PATH to your Chrome binary.");
+}
+
+const escapeHtml = (text) =>
+  String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+
+function subjectHtml({ classNumber, subject, subjectHi, intro, topics }) {
+  const topicsHtml = topics
+    .map(
+      (topic, topicIndex) => `
+      <section class="topic">
+        <h2><span class="num">${topicIndex + 1}</span>${escapeHtml(topic.heading)}</h2>
+        <ul>
+          ${topic.points.map((point) => `<li>${escapeHtml(point)}</li>`).join("\n          ")}
+        </ul>
+      </section>`,
+    )
+    .join("\n");
+
+  return `<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @page { size: A4; margin: 14mm 13mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans Devanagari", "Devanagari MT", "Kokila", sans-serif; color: #1e293b; margin: 0; font-size: 11.5pt; line-height: 1.55; }
+  header { background: #172554; color: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  header .brand { font-size: 9pt; letter-spacing: .12em; color: #93c5fd; font-weight: 700; }
+  header h1 { margin: 6px 0 2px; font-size: 21pt; line-height: 1.25; }
+  header .sub { color: #dbeafe; font-size: 11pt; }
+  header .intro { margin-top: 10px; color: #e2e8f0; font-size: 10pt; }
+  .topic { border: 1px solid #dbe3ef; border-radius: 10px; padding: 12px 16px 8px; margin-bottom: 12px; page-break-inside: avoid; background: #fff; }
+  .topic h2 { margin: 0 0 8px; font-size: 13pt; color: #172554; display: flex; align-items: center; gap: 8px; }
+  .topic h2 .num { background: #2563eb; color: #fff; font-size: 10pt; width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 6px; }
+  footer { margin-top: 14px; font-size: 8.5pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">EXAMSAATHI · CLASS ${classNumber} · BIHAR BOARD</div>
+    <h1>${escapeHtml(subject)} · ${escapeHtml(subjectHi)}</h1>
+    <div class="sub">महत्वपूर्ण बिंदु — परीक्षा से पहले का रिविज़न</div>
+    <p class="intro">${escapeHtml(intro)}</p>
+  </header>
+  ${topicsHtml}
+  <footer>ExamSaathi · ये बिंदु पाठ्यपुस्तक के साथ पढ़ने के लिए हैं, पूरा पाठ्यक्रम इनसे अलग से भी तैयार करें।</footer>
+</body>
+</html>`;
+}
+
+const chrome = findChrome();
+const workDir = await mkdir(resolve(tmpdir(), `examsaathi-notes-${Date.now()}`), {
+  recursive: true,
+}).then(() => resolve(tmpdir(), `examsaathi-notes-${Date.now()}`));
+
+let generated = 0;
+for (const classNumber of ["10", "12"]) {
+  const dataPath = resolve(projectRoot, `src/data/class${classNumber}/importantPoints.json`);
+  const data = JSON.parse(readFileSync(dataPath, "utf8"));
+  const outDir = resolve(projectRoot, `public/pdfs/notes/class${classNumber}`);
+  await mkdir(outDir, { recursive: true });
+
+  for (const [slug, entry] of Object.entries(data)) {
+    const html = subjectHtml({ classNumber, ...entry });
+    const htmlPath = resolve(workDir, `class${classNumber}-${slug}.html`);
+    const pdfPath = resolve(outDir, `${slug}.pdf`);
+    await writeFile(htmlPath, html);
+    execFileSync(
+      chrome,
+      [
+        "--headless",
+        "--disable-gpu",
+        "--no-sandbox",
+        `--print-to-pdf=${pdfPath}`,
+        "--print-to-pdf-no-header",
+        "--no-pdf-header-footer",
+        htmlPath,
+      ],
+      { stdio: "pipe" },
+    );
+    generated += 1;
+    console.log(`Created ${pdfPath}`);
+  }
+}
+
+console.log(`Done: ${generated} Hindi important-points PDFs`);
