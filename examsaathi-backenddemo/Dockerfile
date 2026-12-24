@@ -11,4 +11,4 @@ WORKDIR /app
 COPY --from=build --chown=app:app /app/target/examsaathi-backenddemo-0.0.1-SNAPSHOT.jar /app/app.jar
 USER app
 EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65.0", "-XX:+UseSerialGC", "-jar", "/app/app.jar"]
