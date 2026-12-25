@@ -1,17 +1,10 @@
+
 {
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "examsaathi-backenddemo/src/main/resources/question-bank.json"
-    }
-  },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api?__path=$1"
-    },
     {
       "source": "/((?!api/|pdfs/|images/|assets/|favicon\\.svg|icons\\.svg).*)",
       "destination": "/index.html"
     }
   ]
 }
+
